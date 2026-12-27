@@ -132,6 +132,18 @@ class OrphanTests(unittest.TestCase):
                         mock.patch.object(doctor, "read", return_value="0::/user.slice/session-4.scope\n"):
                     self.assertEqual(doctor.jobs_orphans(None)[0], status)
 
+    def test_the_folder_of_vite_plus_does_not_make_a_program_a_dev_server(self):
+        home = "/home/tester/.local/share/vite-plus"
+        node, pnpm = f"{home}/js_runtime/node/26.15.1/bin/node", f"{home}/package_manager/pnpm/12.31.0/pnpm/bin/pnpm.native"
+        for args, status in ((f"{node} bot.js", doctor.OK), (f"{pnpm} start", doctor.OK),
+                             (f"{node} /srv/app/node_modules/.bin/vite", doctor.WARN),
+                             (f"{node} /srv/app/node_modules/vite-plus/dist/bin.js dev", doctor.WARN),
+                             (f"{pnpm} dev", doctor.WARN)):
+            with self.subTest(args=args), \
+                    mock.patch.object(doctor, "run", return_value=(0, f"13 1 2-00:00:00 {args}\n", "")), \
+                    mock.patch.object(doctor, "read", return_value="0::/user.slice/session-4.scope\n"):
+                self.assertEqual(doctor.jobs_orphans(None)[0], status)
+
 
 class GitPackTests(unittest.TestCase):
     def test_a_pack_renamed_during_the_scan_does_not_hide_other_packs(self):
