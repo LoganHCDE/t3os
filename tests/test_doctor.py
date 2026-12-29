@@ -138,7 +138,10 @@ class OrphanTests(unittest.TestCase):
         for args, status in ((f"{node} bot.js", doctor.OK), (f"{pnpm} start", doctor.OK),
                              (f"{node} /srv/app/node_modules/.bin/vite", doctor.WARN),
                              (f"{node} /srv/app/node_modules/vite-plus/dist/bin.js dev", doctor.WARN),
-                             (f"{pnpm} dev", doctor.WARN)):
+                             (f"{pnpm} dev", doctor.WARN),
+                             (f"node {home}/package_manager/pnpm/10.20.0/pnpm/bin/pnpm.cjs dev", doctor.WARN),
+                             (f"node {home}/package_manager/yarn/1.22.22/yarn/bin/yarn.js dev", doctor.WARN),
+                             (f"{node} /srv/app/node_modules/astro/bin/astro.mjs dev --json", doctor.WARN)):
             with self.subTest(args=args), \
                     mock.patch.object(doctor, "run", return_value=(0, f"13 1 2-00:00:00 {args}\n", "")), \
                     mock.patch.object(doctor, "read", return_value="0::/user.slice/session-4.scope\n"):
