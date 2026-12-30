@@ -425,8 +425,10 @@ def type_with_spare_keys(text: str) -> None:
             used = max(used, min(len(extra), len(spare)))
             set_keys(spare, [f"U{ord(c):04X} NoSymbol NoSymbol NoSymbol {TYPING_MARK}" for c in extra[:len(spare)]])
             time.sleep(KEYS_WAIT)
-            type_keys(text[:end])
-            time.sleep(KEYS_WAIT)
+            try:
+                type_keys(text[:end])
+            finally:
+                time.sleep(KEYS_WAIT)  # also after a stop, because the app still reads the last keys
             text = text[end:]
     finally:
         set_keys(spare, [""] * used)  # Openbox is busy for a while after each key, also an unused one
