@@ -390,12 +390,14 @@ def drag(x1: int, y1: int, x2: int, y2: int) -> str:
 
 def type_keys(text: str) -> None:
     # In parts, because xdotool types all that it got, also after the person stopped the agent.
+    # A part ends at a Return key, so no further line runs in a terminal.
     while text:
         if getattr(calling, "id", None) in cancelled:
             raise RuntimeError("Stopped. Only a part of the text was typed.")
         # It types about 140 characters per second. Leave room for a busy box.
-        run("xdotool", "type", "--delay", "12", "--", text[:100], timeout=33)
-        text = text[100:]
+        end = text.find("\r", 0, 100) + 1 or 100
+        run("xdotool", "type", "--delay", "12", "--", text[:end], timeout=33)
+        text = text[end:]
 
 
 def set_keys(codes: list[str], names: list[str]) -> None:
