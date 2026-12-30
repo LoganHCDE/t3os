@@ -4,6 +4,7 @@ Run: python3 -m unittest discover tests"""
 import importlib.util
 import json
 import os
+import queue
 import socket
 import subprocess
 import sys
@@ -201,6 +202,34 @@ class DesktopMcpTests(unittest.TestCase):
             for thread in threads:
                 thread.join(10)
         self.assertEqual(sent, ["type", "key"])
+
+    def test_a_stopped_agent_does_not_type_on(self):
+        text = "Every letter, in order. " * 20
+        for stop in (False, True):
+            with self.subTest(stop=stop):
+                server, typed, begun, read = load_server(), [], threading.Event(), threading.Event()
+                server.SHARED_DISPLAY = ":99"
+
+                def run(*args, timeout=30):
+                    typed.append(args[-1])
+                    begun.set()
+                    self.assertTrue(read.wait(10))
+                    return b""
+
+                def messages():
+                    yield json.dumps({"id": 7, "method": "tools/call", "params": {"name": "type_text", "arguments": {"text": text}}})
+                    self.assertTrue(begun.wait(10))
+                    yield json.dumps({"method": "notifications/cancelled", "params": {"requestId": 7 if stop else 6}})
+                    read.set()
+
+                sent = queue.Queue()
+                with mock.patch.object(server, "run", run), mock.patch.object(server, "send", sent.put), \
+                        mock.patch.object(server.sys, "stdin", messages()):
+                    server.serve()
+                    result = sent.get(timeout=10)["result"]
+                self.assertEqual(result.get("isError", False), stop)
+                self.assertEqual("".join(typed), text[:100] if stop else text)
+                self.assertLessEqual(max(map(len, typed)), 100)  # xdotool ends its part also when this server ends
 
     def test_a_line_break_types_a_return_key(self):
         server = load_server()
