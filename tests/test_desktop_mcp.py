@@ -231,7 +231,7 @@ class DesktopMcpTests(unittest.TestCase):
                 self.assertEqual("".join(typed), text[:100] if stop else text)
                 self.assertLessEqual(max(map(len, typed)), 100)  # xdotool ends its part also when this server ends
 
-    def test_a_stopped_agent_does_not_start_the_next_line(self):
+    def test_a_stopped_agent_does_not_run_the_line_that_it_types(self):
         server, typed = load_server(), []
         server.SHARED_DISPLAY, server.calling.id = ":99", 7
 
@@ -242,7 +242,7 @@ class DesktopMcpTests(unittest.TestCase):
 
         with mock.patch.object(server, "run", run), self.assertRaisesRegex(RuntimeError, "Stopped"):
             server.type_text("one\ntwo\n")
-        self.assertEqual(typed, ["one\r"])
+        self.assertEqual(typed, ["one"])
 
     def test_a_stopped_text_keeps_its_spare_keys_until_the_app_has_read_them(self):
         server, steps = load_server(), []
