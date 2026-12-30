@@ -136,7 +136,8 @@ class OrphanTests(unittest.TestCase):
         home = "/home/tester/.local/share/vite-plus"
         node, pnpm = f"{home}/js_runtime/node/26.15.1/bin/node", f"{home}/package_manager/pnpm/12.31.0/pnpm/bin/pnpm.native"
         for args, status in ((f"{node} bot.js", doctor.OK), (f"{pnpm} start", doctor.OK),
-                             (f"{node} bot.js /dev/ttyUSB0", doctor.OK),
+                             (f"{node} bot.js /dev/ttyUSB0", doctor.OK), (f"{node} bot.js dev-tool", doctor.OK),
+                             (f"tail -f {home}/logs/build.log dev", doctor.OK), (f"{pnpm} run dev:web", doctor.WARN),
                              (f"{pnpm} --filter web dev", doctor.WARN), (f"{pnpm} -r run dev", doctor.WARN),
                              (f"{node} /srv/app/node_modules/.bin/vite", doctor.WARN),
                              (f"{node} /srv/app/node_modules/vite-plus/dist/bin.js dev", doctor.WARN),
