@@ -527,6 +527,36 @@ class DesktopMcpTests(unittest.TestCase):
             self.assertEqual(key(), "codex-thread")
 
     @unittest.skipUnless(sys.platform == "linux", "needs /proc")
+    def test_another_session_in_the_same_claude_code_gets_its_own_screen(self):
+        keys = []
+
+        def daemon(request: dict) -> dict:
+            keys.append(request["key"])
+            return {"n": len(keys), "display": f":{100 + len(keys)}"}
+
+        with tempfile.TemporaryDirectory() as config, \
+                mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config, "CLAUDE_CODE_SESSION_ID": "first"}):
+            server = load_server()
+            server.SHARED_DISPLAY = None
+            os.mkdir(f"{config}/sessions")
+            file = Path(f"{config}/sessions/{os.getppid()}.json")
+            alive = [True]
+            with mock.patch.multiple(server, daemon=daemon, owned=lambda: alive[0], answers=lambda path: True):
+                for text, shown in (('{"sessionId": "first"}', ":101"), ('{"sessionId": "first"}', ":101"),
+                                    ('{"sessionId": "after-clear"}', ":102"), ('{"sess', ":102")):
+                    file.write_text(text)
+                    self.assertEqual(server.display(), shown, text)
+                alive[0] = False  # the screen of the session before is gone, and this one never had it
+                file.write_text('{"sessionId": "third"}')
+                self.assertEqual((server.display(), server.notices), (":103", []))
+                server.display()
+                self.assertEqual(len(server.notices), 1)
+                alive[0] = True
+                file.write_text('{"sessionId": "fourth"}')  # before a tool told the notice
+                self.assertEqual((server.display(), server.notices), (":105", []))
+        self.assertEqual(keys, ["first", "after-clear", "third", "third", "fourth"])
+
+    @unittest.skipUnless(sys.platform == "linux", "needs /proc")
     def test_apps_still_open_after_the_session_folder_is_removed(self):
         server = load_server()
         server.SHARED_DISPLAY = None
