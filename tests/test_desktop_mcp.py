@@ -503,6 +503,30 @@ class DesktopMcpTests(unittest.TestCase):
             server.drop()
 
     @unittest.skipUnless(sys.platform == "linux", "needs /proc")
+    def test_a_resumed_session_asks_for_its_own_screen(self):
+        def key(**variables: str) -> str:
+            with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": config, **variables}):
+                server = load_server()
+                server.SHARED_DISPLAY = None
+                server.session["key"] = server.session["key"] or "codex-thread"
+                with mock.patch.object(server, "daemon", return_value={"n": 1, "display": ":101"}) as daemon:
+                    server.display()
+                return daemon.call_args[0][0]["key"]
+
+        with tempfile.TemporaryDirectory() as config, mock.patch.dict(os.environ):
+            os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+            claude = {"CLAUDE_CODE_SESSION_ID": "from-the-start"}
+            self.assertEqual(key(**claude), "from-the-start")
+            os.mkdir(f"{config}/sessions")
+            file = Path(f"{config}/sessions/{os.getppid()}.json")
+            for text in ('{"sessionId": "resu', "[]", "{}", '{"sessionId": null}', '{"sessionId": ""}'):
+                file.write_text(text)
+                self.assertEqual(key(**claude), "from-the-start", text)
+            file.write_text('{"sessionId": "resumed"}')
+            self.assertEqual(key(**claude), "resumed")
+            self.assertEqual(key(), "codex-thread")
+
+    @unittest.skipUnless(sys.platform == "linux", "needs /proc")
     def test_apps_still_open_after_the_session_folder_is_removed(self):
         server = load_server()
         server.SHARED_DISPLAY = None
